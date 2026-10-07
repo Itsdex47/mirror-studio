@@ -12,4 +12,7 @@ const dataset =
 export default defineCliConfig({
   api: {projectId, dataset},
   studioHost: 'mirror-studio',
+  deployment: {
+    appId: 'yofn7pygf6le4q0yk1efq7vc',
+  },
 })
