@@ -1,0 +1,6 @@
+/* Webflow owns most styles; keep Next base reset minimal. */
+html,
+body {
+  margin: 0;
+  padding: 0;
+}

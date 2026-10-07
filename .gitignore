@@ -1,0 +1,45 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# next / vercel
+web/.next/
+web/out/
+web/.vercel
+.vercel
+
+# sanity
+studio/dist/
+studio/.sanity/
+
+# env
+.env
+.env.*
+!.env.example
+web/.env*.local
+studio/.env
+
+# debug / os
+npm-debug.log*
+.DS_Store
+*.pem
+
+# large Webflow archive (over GitHub 100MB limit)
+mirrorstudio.webflow.zip
+_export/
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+# unused full-size Webflow originals (site uses *_mp4 / *_webm)
+web/public/videos/showreel-v1.mp4
+web/public/videos/Dragonfly-Close-Up.mp4
+web/public/videos/Glass-Cube-Reflection.mp4
+web/public/videos/1.mp4
+web/public/videos/3.mp4

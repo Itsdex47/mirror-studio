@@ -1,0 +1,23 @@
+{
+  "name": "mirror-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Mirror Studio website — Next.js + Sanity",
+  "scripts": {
+    "dev": "npm run dev --prefix web",
+    "build": "npm run build --prefix web",
+    "start": "npm run start --prefix web",
+    "studio": "npm run dev --prefix studio",
+    "studio:deploy": "npm run deploy --prefix studio",
+    "import": "node scripts/import-webflow.mjs"
+  },
+  "dependencies": {
+    "@portabletext/block-tools": "^6.0.3",
+    "@sanity/client": "^8.9.0",
+    "@sanity/schema": "^6.18.0",
+    "csv-parse": "^7.0.3",
+    "dotenv": "^18.0.6",
+    "jsdom": "^27.0.1"
+  }
+}
