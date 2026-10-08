@@ -142,6 +142,7 @@ export const siteListsQuery = defineQuery(`{
     brandName,
     "slug": slug.current,
     smallDescription,
+    backgroundBlurColor,
     year,
     mode,
     field,

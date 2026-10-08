@@ -38,6 +38,14 @@ function escapeHtml(value: string) {
     .replace(/"/g, '&quot;')
 }
 
+/** CMS "Background blur color" — only allow real color values into a style attr. */
+function blurColorStyle(value?: string) {
+  if (!value) return ''
+  const color = value.trim()
+  if (!/^(rgba?\([^)]+\)|hsla?\([^)]+\)|#[0-9a-fA-F]{3,8})$/.test(color)) return ''
+  return ` style="background-color: ${color}"`
+}
+
 function formatDate(value?: string) {
   if (!value) return ''
   const d = new Date(value)
@@ -156,7 +164,7 @@ function fillHomeLists($: CheerioAPI, lists: SiteLists) {
         <div data-w-id="0826fb9b-398e-1510-8d7c-e7796998e30a" role="listitem" class="works_item w-dyn-item">
           <div class="works_card-wrap">
             <a href="/work/${project.slug}" class="works_card w-inline-block">
-              <div class="works_label">
+              <div class="works_label"${blurColorStyle(project.backgroundBlurColor)}>
                 <div class="about_label-infos">
                   <img src="${imageUrl(project.profileImage, 120)}" loading="lazy" alt="${escapeHtml(project.brandName)}" class="works_pic">
                   <h4 class="works_name">${escapeHtml(project.brandName)}</h4>
