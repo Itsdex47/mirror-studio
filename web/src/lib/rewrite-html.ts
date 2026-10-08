@@ -69,41 +69,45 @@ function fillImg($el: Cheerio<AnyNode>, src: string, alt = '') {
   if (alt) $el.attr('alt', alt)
 }
 
+/** Prefix local Webflow folders so nested routes don't resolve images/ to /work/images/. */
+function prefixLocalAssets(value: string) {
+  return value.replace(
+    /(^|[\s,"'(,])((?:images|videos|fonts|documents|css|js)\/)/g,
+    '$1/$2',
+  )
+}
+
 function rewriteAssetAndLinks($: CheerioAPI) {
-  $('link[href], script[src], img[src], source[src], video[poster], a[href]').each(
+  $('[href], [src], [poster], [srcset], [data-src], [data-poster-url], [data-video-urls]').each(
     (_, el) => {
       const $el = $(el)
-      for (const attr of ['href', 'src', 'poster'] as const) {
+      for (const attr of [
+        'href',
+        'src',
+        'poster',
+        'srcset',
+        'data-src',
+        'data-poster-url',
+        'data-video-urls',
+      ] as const) {
         const value = $el.attr(attr)
-        if (!value) continue
-        if (
-          value.startsWith('css/') ||
-          value.startsWith('js/') ||
-          value.startsWith('images/') ||
-          value.startsWith('videos/') ||
-          value.startsWith('fonts/') ||
-          value.startsWith('documents/')
-        ) {
-          $el.attr(attr, `/${value}`)
+        if (!value || value.startsWith('/') || value.startsWith('http') || value.startsWith('data:') || value.startsWith('mailto:') || value.startsWith('#')) {
           continue
         }
         if (attr === 'href' && LINK_MAP[value]) {
           $el.attr(attr, LINK_MAP[value])
+          continue
         }
+        const prefixed = prefixLocalAssets(value)
+        if (prefixed !== value) $el.attr(attr, prefixed)
       }
     },
   )
 
-  // inline style background-image urls that point at local videos/images
-  $('[style*="videos/"], [style*="images/"]').each((_, el) => {
+  $('[style*="videos/"], [style*="images/"], [style*="documents/"]').each((_, el) => {
     const style = $(el).attr('style')
     if (!style) return
-    $(el).attr(
-      'style',
-      style
-        .replace(/(url\(["']?)videos\//g, '$1/videos/')
-        .replace(/(url\(["']?)images\//g, '$1/images/'),
-    )
+    $(el).attr('style', prefixLocalAssets(style))
   })
 }
 
@@ -135,25 +139,63 @@ function fillMenu($: CheerioAPI, lists: SiteLists) {
     }
   }
 
-  const $blogs = clearDynList($, '.menu_blog-list.w-dyn-items')
-  if ($blogs) {
-    for (const post of lists.posts.slice(0, 3)) {
-      $blogs.append(`
-        <div role="listitem" class="menu_blog-item w-dyn-item">
-          <a href="/signal/${post.slug}" class="menu_blog-block w-inline-block">
-            <img src="${imageUrl(post.coverImage, 400)}" loading="lazy" alt="${escapeHtml(post.title)}" class="menu_blog-img">
-            <div class="menu_blog-text-wrap">
-              <p class="menu_blog-text">${escapeHtml(post.title)}</p>
-              <div class="menu_blog-arrow-wrap">
-                <img loading="lazy" src="/images/arrow-grey-400.svg" alt="arrow link" class="menu_blog-arrow _1">
-                <img loading="lazy" src="/images/arrow-grey-400.svg" alt="arrow link" class="menu_blog-arrow _2">
-              </div>
+  // One post per slider pane. The export has three collection lists, not one list of three.
+  $('.menu_blog-list.w-dyn-items').each((i, el) => {
+    const post = lists.posts[i]
+    const $list = $(el)
+    $list.empty()
+    $list.closest('.w-dyn-list').find('.w-dyn-empty').remove()
+    if (!post) return
+    $list.append(`
+      <div role="listitem" class="menu_blog-item w-dyn-item">
+        <a href="/signal/${post.slug}" class="menu_blog-block w-inline-block">
+          <img src="${imageUrl(post.coverImage, 400)}" loading="lazy" alt="${escapeHtml(post.title)}" class="menu_blog-img">
+          <div class="menu_blog-text-wrap">
+            <p class="menu_blog-text">${escapeHtml(post.title)}</p>
+            <div class="menu_blog-arrow-wrap">
+              <img loading="lazy" src="/images/arrow-grey-400.svg" alt="arrow link" class="menu_blog-arrow _1">
+              <img loading="lazy" src="/images/arrow-grey-400.svg" alt="arrow link" class="menu_blog-arrow _2">
             </div>
-          </a>
+          </div>
+        </a>
+      </div>
+    `)
+  })
+}
+
+function blogCardCompact(post: Post, heading: 'h3' | 'h5' = 'h5') {
+  const headingClass =
+    heading === 'h3'
+      ? 'heading-style-h5 is-tablet-xsmaller'
+      : 'heading-style-h6'
+  return `
+    <div role="listitem" class="blog_item w-dyn-item">
+      <a href="/signal/${post.slug}" class="blog_block w-inline-block">
+        <div class="blog_content">
+          <div class="blog_head-wrap">
+            <div class="blog_img-wrap-v2">
+              <img src="${imageUrl(post.coverImage, 800)}" loading="lazy" animation="scroll-zoom" alt="${escapeHtml(post.title)}" class="blog_img">
+              <div class="blog_tag small">
+                <div class="text-style-label-2 no-underline">${escapeHtml(post.category || '')}</div>
+              </div>
+              <div class="blog_read-wrap-v2"><div class="blog_read">read</div></div>
+              <div class="blog_gradient"></div>
+            </div>
+            <div class="blog_infos-v2">
+              <div class="text-color-grey-300">
+                <div class="text-style-label is-small">${escapeHtml(formatDate(post.publishDate))}</div>
+              </div>
+              <${heading} class="${headingClass}">${escapeHtml(post.title)}</${heading}>
+            </div>
+          </div>
+          <div class="line"></div>
+          <p class="blog_desc">${escapeHtml(post.description || '')}</p>
+          <div class="blog_read-wrap-v3">
+            <div class="text-style-label-2 is-large">Read now</div>
+          </div>
         </div>
-      `)
-    }
-  }
+      </a>
+    </div>`
 }
 
 function fillHomeLists($: CheerioAPI, lists: SiteLists) {
@@ -193,70 +235,77 @@ function fillHomeLists($: CheerioAPI, lists: SiteLists) {
     }
   }
 
-  const $blog = clearDynList($, '.blog_list.w-dyn-items')
-  if ($blog) {
-    for (const post of lists.posts) {
-      $blog.append(`
-        <div role="listitem" class="blog_item w-dyn-item">
-          <a href="/signal/${post.slug}" class="blog_block w-inline-block">
-            <div class="blog_img-wrap">
-              <img src="${imageUrl(post.coverImage, 1200)}" loading="lazy" animation="scroll-zoom" alt="${escapeHtml(post.title)}" class="blog_img">
-              <div class="blog_tag">
-                <div class="text-style-label-2 no-underline">${escapeHtml(post.category || '')}</div>
-              </div>
-              <div class="blog_read-wrap"><div class="blog_read">Click to read</div></div>
-              <div class="blog_gradient"></div>
+  // Homepage Signal: one featured card, the rest as compact cards beside it.
+  // Oldest publish date is the feature, matching the Webflow collection order.
+  const signalPosts = [...lists.posts].sort((a, b) => {
+    const aTime = a.publishDate ? Date.parse(a.publishDate) : 0
+    const bTime = b.publishDate ? Date.parse(b.publishDate) : 0
+    return aTime - bTime
+  })
+  const [featured, ...sidePosts] = signalPosts
+
+  const $blog = clearDynList($, '.section_blog .blog_list.w-dyn-items')
+  if ($blog && featured) {
+    $blog.append(`
+      <div role="listitem" class="blog_item w-dyn-item">
+        <a href="/signal/${featured.slug}" class="blog_block w-inline-block">
+          <div class="blog_img-wrap">
+            <img src="${imageUrl(featured.coverImage, 1200)}" loading="lazy" animation="scroll-zoom" alt="${escapeHtml(featured.title)}" class="blog_img">
+            <div class="blog_tag">
+              <div class="text-style-label-2 no-underline">${escapeHtml(featured.category || '')}</div>
             </div>
-            <div class="blog_content">
-              <div class="blog_title-wrap">
-                <h5 class="heading-style-h5">${escapeHtml(post.title)}</h5>
-              </div>
-              <div class="line"></div>
-              <div class="blog_infos">
-                <div class="blog_action">
-                  <div class="text-color-grey-300">
-                    <div class="text-style-label is-small">${escapeHtml(formatDate(post.publishDate))}</div>
-                  </div>
-                  <div class="text-style-label-2 is-large">Read now</div>
+            <div class="blog_read-wrap"><div class="blog_read">Click to read</div></div>
+            <div class="blog_gradient"></div>
+          </div>
+          <div class="blog_content">
+            <div class="blog_title-wrap">
+              <h5 class="heading-style-h5">${escapeHtml(featured.title)}</h5>
+            </div>
+            <div class="line"></div>
+            <div class="blog_infos">
+              <div class="blog_action">
+                <div class="text-color-grey-300">
+                  <div class="text-style-label is-small">${escapeHtml(formatDate(featured.publishDate))}</div>
                 </div>
-                <div class="blog_infos-divider"></div>
-                <p class="blog_desc">${escapeHtml(post.description || '')}</p>
+                <div class="text-style-label-2 is-large">Read now</div>
               </div>
+              <div class="blog_infos-divider"></div>
+              <p class="blog_desc">${escapeHtml(featured.description || '')}</p>
             </div>
-          </a>
-        </div>
-      `)
-    }
+          </div>
+        </a>
+      </div>
+    `)
   }
 
-  // secondary blog list variant on homepage
-  const $blogAlt = clearDynList($, '.blog_list-v1-2.w-dyn-items')
-  if ($blogAlt) {
-    for (const post of lists.posts.slice(0, 4)) {
-      $blogAlt.append(`
-        <div role="listitem" class="blog_item w-dyn-item">
-          <a href="/signal/${post.slug}" class="blog_block w-inline-block">
-            <div class="blog_content">
-              <div class="blog_title-wrap">
-                <h5 class="heading-style-h6">${escapeHtml(post.title)}</h5>
-              </div>
-            </div>
-          </a>
-        </div>
-      `)
-    }
-  }
+  $('.section_blog .hide-mobile-landscape.display-flex .blog_list-v1-2.w-dyn-items').each((_, el) => {
+    const $list = $(el)
+    $list.empty()
+    $list.closest('.w-dyn-list').find('.w-dyn-empty').remove()
+    for (const post of sidePosts) $list.append(blogCardCompact(post))
+  })
 
-  const $marquee = clearDynList($, '.marquee_list-flex.w-dyn-items')
-  if ($marquee) {
+  $('.section_blog .show-mobile-landscape .blog_list-v1-2.w-dyn-items').each((_, el) => {
+    const $list = $(el)
+    $list.empty()
+    $list.closest('.w-dyn-list').find('.w-dyn-empty').remove()
+    for (const post of signalPosts) $list.append(blogCardCompact(post))
+  })
+
+  // Two stacked lists so the GSAP loop can translate -50% without a jump.
+  $('.marquee_list-flex.w-dyn-items').each((i, el) => {
+    const $list = $(el)
+    $list.empty()
+    $list.closest('.w-dyn-list').find('.w-dyn-empty').remove()
+    const tag = i === 0 ? 'h4' : 'p'
     for (const service of lists.services) {
-      $marquee.append(`
+      $list.append(`
         <div role="listitem" class="marquee_item w-dyn-item">
-          <h4 class="marquee_heading">${escapeHtml(service.name)}</h4>
+          <${tag} class="marquee_heading">${escapeHtml(service.name)}</${tag}>
         </div>
       `)
     }
-  }
+  })
 
   const $marqueeText = clearDynList($, '.marquee_text-list.w-dyn-items')
   if ($marqueeText) {
@@ -306,8 +355,8 @@ function fillWorkPage($: CheerioAPI, lists: SiteLists) {
                       <div class="text-style-label-2 no-underline is-small">${escapeHtml([project.mode, project.field, project.year].filter(Boolean).join(' · '))}</div>
                     </div>
                   </div>
-                  <div class="works_item-label">
-                    <div class="works_item-label-in">
+                    <div class="works_item-label">
+                      <div class="works_item-label-in"${blurColorStyle(project.backgroundBlurColor)}>
                       <div class="about_label-infos">
                         <img src="${imageUrl(project.profileImage, 120)}" loading="lazy" alt="${escapeHtml(project.brandName)}" class="works_pic">
                         <div class="works_item-name">${escapeHtml(project.brandName)}</div>
@@ -454,13 +503,11 @@ function portableToHtml(value: unknown) {
 }
 
 function fillPostDetail($: CheerioAPI, post: Post, others: Post[]) {
-  fillText($('p.text-style-label-2').first(), post.category || '')
+  fillText($('.post_header-component p.text-style-label-2').first(), formatDate(post.publishDate))
   fillText($('h1.heading-style-h3'), post.title)
-  fillText($('header p, .section_post-header p').first(), formatDate(post.publishDate))
-  // description line near header
-  $('header p, .post_header p').each((_, el) => {
-    if (!$(el).text().trim()) fillText($(el), post.description || formatDate(post.publishDate))
-  })
+  const $dek = $('.post_header-component p').not('.text-style-label-2').first()
+  if ($dek.length) fillText($dek, post.description || '')
+  fillText($('.post_img-wrap .text-style-label-2').first(), post.category || '')
   fillImg($('.post_img'), imageUrl(post.coverImage, 1600), post.title)
 
   const bodyHtml = portableToHtml(post.body)
@@ -476,27 +523,15 @@ function fillPostDetail($: CheerioAPI, post: Post, others: Post[]) {
   const $related = clearDynList($, '.blog_list-v2.w-dyn-items') || clearDynList($, '.blog_list.w-dyn-items')
   if ($related) {
     for (const other of others.filter((p) => p.slug !== post.slug).slice(0, 3)) {
-      $related.append(`
-        <div role="listitem" class="blog_item w-dyn-item">
-          <a href="/signal/${other.slug}" class="blog_block w-inline-block">
-            <div class="blog_img-wrap">
-              <img src="${imageUrl(other.coverImage, 1000)}" loading="lazy" animation="scroll-zoom" alt="${escapeHtml(other.title)}" class="blog_img">
-              <div class="blog_tag"><div class="text-style-label-2 no-underline">${escapeHtml(other.category || '')}</div></div>
-            </div>
-            <div class="blog_content">
-              <h3 class="heading-style-h5 is-tablet-xsmaller">${escapeHtml(other.title)}</h3>
-              <p class="blog_desc">${escapeHtml(other.description || '')}</p>
-            </div>
-          </a>
-        </div>
-      `)
+      $related.append(blogCardCompact(other, 'h3'))
     }
   }
 }
 
 function fillServiceDetail($: CheerioAPI, service: Service, projects: Project[]) {
   fillText($('h1'), service.name)
-  fillText($('header p, .section_services-header p').first(), service.description || '')
+  const $desc = $('.service_component .text-weight-medium p').first()
+  if ($desc.length) fillText($desc, service.description || '')
   $('title').text(`${service.name} | Mirror Studio`)
   $('meta[name="description"]').attr('content', service.description || '')
 
@@ -511,11 +546,16 @@ function fillServiceDetail($: CheerioAPI, service: Service, projects: Project[])
     for (const project of list) {
       $works.append(`
         <div role="listitem" class="works_item-v2 w-dyn-item">
-          <a href="/work/${project.slug}" class="w-inline-block">
-            <img src="${imageUrl(project.coverImage, 1200)}" loading="lazy" animation="scroll-zoom" alt="${escapeHtml(project.brandName)}" class="works_img">
-            <div class="about_label-infos">
-              <img src="${imageUrl(project.profileImage, 120)}" loading="lazy" alt="${escapeHtml(project.brandName)}" class="works_pic">
-              <div class="works_name-v2">${escapeHtml(project.brandName)}</div>
+          <a href="/work/${project.slug}" class="works_block-v2 w-inline-block">
+            <div class="works_img-wrap">
+              <img src="${imageUrl(project.coverImage, 1200)}" loading="lazy" animation="scroll-zoom" alt="${escapeHtml(project.brandName)}" class="works_img">
+            </div>
+            <div class="works_infos-v2">
+              <div class="works_brand">
+                <img src="${imageUrl(project.profileImage, 120)}" loading="lazy" alt="${escapeHtml(project.brandName)}" class="works_pic">
+                <div class="works_name-v2">${escapeHtml(project.brandName)}</div>
+              </div>
+              <div class="text-style-label-2">See work</div>
             </div>
           </a>
         </div>
@@ -548,6 +588,55 @@ export type RenderOptions = {
   description?: string
 }
 
+const LENIS_INIT = `const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const lenis = new Lenis({
+  lerp: 0.1,
+  wheelMultiplier: 1,
+  infinite: false,
+  smoothWheel: !reduceMotion,
+});
+if (!reduceMotion) {
+  function raf(time) {
+    lenis.raf(time);
+    requestAnimationFrame(raf);
+  }
+  requestAnimationFrame(raf);
+}
+`
+
+function patchRuntimeScripts($: CheerioAPI) {
+  $('script').each((_, el) => {
+    const code = $(el).html() || ''
+    if (!code.trim()) return
+    if (code.includes('new Lenis(')) {
+      $(el).text(LENIS_INIT)
+      return
+    }
+    if (code.includes('gsap.timeline') || code.includes('gsap.fromTo') || code.includes('gsap.to(')) {
+      $(el).text(
+        `if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {\n${code}\n}`,
+      )
+    }
+  })
+}
+
+/** Layout already loads CSS, webfonts, and Lenis. Keep the IX hide rule and JSON-LD. */
+function stripDuplicateHead($: CheerioAPI) {
+  $(
+    'head link[rel="stylesheet"], head link[rel="preconnect"], head link[rel="icon"], head link[rel="apple-touch-icon"]',
+  ).remove()
+  $('script[type="application/ld+json"]').each((_, el) => {
+    const text = $(el).html() || ''
+    if (!text.includes('Nordic')) return
+    $(el).text(text.replace(/Nordic™/g, 'Mirror Studio').replace(/Nordic/g, 'Mirror Studio'))
+  })
+  $('head script').each((_, el) => {
+    const type = ($(el).attr('type') || '').toLowerCase()
+    if (type === 'application/ld+json') return
+    $(el).remove()
+  })
+}
+
 export function renderWebflowPage(options: RenderOptions) {
   const raw = readFileSync(path.join(templatesDir, options.template), 'utf8')
   const $ = load(raw)
@@ -556,6 +645,9 @@ export function renderWebflowPage(options: RenderOptions) {
 
   if (options.lists) {
     fillMenu($, options.lists)
+    if (options.lists.projects.length) {
+      $('.navbar_works-number').text(`(${options.lists.projects.length})`)
+    }
     if (options.template === 'index.html') fillHomeLists($, options.lists)
     if (options.template === 'work.html') fillWorkPage($, options.lists)
     if (options.template === 'signal.html') fillSignalPage($, options.lists)
@@ -587,12 +679,19 @@ export function renderWebflowPage(options: RenderOptions) {
     $('meta[name="description"]').attr('content', options.description)
   }
 
-  // Strip scripts that Next will load via layout / WebflowScripts
-  // Keep WebFont and wf mod js in head; remove webflow.js from body end if present as relative — we load it ourselves
-  $('script[src="/js/webflow.js"], script[src="js/webflow.js"]').remove()
+  // Nordic dummy quotes (John Kobe, leather totes, star ratings). Already display:none in the CSS.
+  $('.section_testimonials').remove()
+  $('.buy-template').remove()
+
+  stripDuplicateHead($)
+  patchRuntimeScripts($)
 
   const headHtml = $('head').html() || ''
-  const bodyHtml = $('body').html() || ''
+  const pageId = $('html').attr('data-wf-page') || ''
+  const siteId = $('html').attr('data-wf-site') || ''
+  // webflow.js matches IX targets against <html data-wf-page>, not a wrapper div.
+  const boot = `<script>document.documentElement.setAttribute("data-wf-page",${JSON.stringify(pageId)});document.documentElement.setAttribute("data-wf-site",${JSON.stringify(siteId)});</script>`
+  const bodyHtml = boot + ($('body').html() || '')
   const bodyClass = $('body').attr('class') || ''
   const htmlAttrs = {
     'data-wf-page': $('html').attr('data-wf-page') || '',

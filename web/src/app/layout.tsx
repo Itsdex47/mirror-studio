@@ -22,6 +22,9 @@ export default function RootLayout({children}: LayoutProps<'/'>) {
           href="https://unpkg.com/lenis@1.3.4/dist/lenis.css"
           rel="stylesheet"
         />
+        {/* Blocking so the template's `new Lenis()` at the end of body can run. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="https://unpkg.com/lenis@1.3.4/dist/lenis.min.js" />
         <link href="https://fonts.googleapis.com" rel="preconnect" />
         <link
           href="https://fonts.gstatic.com"

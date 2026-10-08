@@ -4,3 +4,56 @@ body {
   margin: 0;
   padding: 0;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  html.lenis,
+  html.lenis body {
+    height: auto !important;
+  }
+}
+
+/* Homepage Signal: category pills and Read now sit with the date, under the body copy. */
+.section_blog .blog_tag {
+  padding: 0.3rem 0.4rem;
+}
+
+.section_blog .blog_tag.small {
+  padding: 0.2rem 0.35rem;
+}
+
+.section_blog .blog_tag .text-style-label-2,
+.section_blog .blog_action .text-style-label-2.is-large,
+.section_blog .blog_read-wrap-v3 .text-style-label-2.is-large {
+  font-size: 0.75rem;
+  line-height: 1.15;
+  letter-spacing: 0.06em;
+}
+
+.section_blog .blog_action .text-style-label-2.is-large,
+.section_blog .blog_read-wrap-v3 .text-style-label-2.is-large {
+  text-underline-offset: 2px;
+}
+
+/* Homepage FAQ: one panel open, height animated, plus becomes a minus. */
+.section_faq .faq_answer-wrap {
+  overflow: hidden;
+}
+
+.section_faq .faq_list.is-ready .faq_answer-wrap {
+  transition: height 0.35s ease, opacity 0.35s ease;
+}
+
+.section_faq .faq_button-line.is-second {
+  transition: transform 0.35s ease;
+}
+
+.section_faq .faq_accordion.is-open .faq_button-line.is-second {
+  transform: rotate(0deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section_faq .faq_answer-wrap,
+  .section_faq .faq_button-line.is-second {
+    transition: none;
+  }
+}

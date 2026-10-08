@@ -1011,9 +1011,9 @@
                   <div class="about_item">
                     <div class="about_lottie" data-w-id="e4638fb3-8210-56bc-4065-ec6438f78ce9" data-animation-type="lottie" data-src="https://uploads-ssl.webflow.com/664b347d42b63a8c8c6026dc/664ca8e0cfd8688ec332af69_globe.json" data-loop="1" data-direction="1" data-autoplay="1" data-is-ix2-target="0" data-renderer="svg" data-default-duration="2" data-duration="0" data-loading="eager"></div>
                     <div class="about_item-texts">
-                      <h3 class="about_item-title">Chicago based</h3>
+                      <h3 class="about_item-title">United States · South Africa</h3>
                       <div class="text-color-grey-300">
-                        <p class="text-size-small text-weight-medium">Remote-friendly team growing fast</p>
+                        <p class="text-size-small text-weight-medium">Working internationally</p>
                       </div>
                     </div>
                   </div>
@@ -1582,7 +1582,7 @@
                       </div>
                     </div>
                   </div>
-                  <div class="faq_img-wrap"><img class="faq_img" src="images/Hand-with-Retro-Radio_1Hand-with-Retro-Radio.webp" animation="scroll-zoom" alt="Hand of a person wearing a black suit holding a vintage white walkie-talkie with an extended antenna." sizes="100vw" loading="lazy" srcset="images/Hand-with-Retro-Radio_1-p-500.webp 500w, images/Hand-with-Retro-Radio_1-p-800.webp 800w, images/Hand-with-Retro-Radio_1-p-1080.webp 1080w, images/Hand-with-Retro-Radio_1Hand-with-Retro-Radio.webp 1600w"></div>
+                  <div class="faq_img-wrap"><img class="faq_img" src="images/Hand-with-Retro-Radio_1Hand%20with%20Retro%20Radio.webp" animation="scroll-zoom" alt="Hand of a person wearing a black suit holding a vintage white walkie-talkie with an extended antenna." sizes="(min-width: 992px) 50vw, 100vw" loading="eager" srcset="images/Hand-with-Retro-Radio_1-p-500.webp 500w, images/Hand-with-Retro-Radio_1-p-800.webp 800w, images/Hand-with-Retro-Radio_1-p-1080.webp 1080w, images/Hand-with-Retro-Radio_1Hand%20with%20Retro%20Radio.webp 1600w"></div>
                 </div>
                 <div class="faq_list">
                   <div class="faq_accordion">
@@ -2165,6 +2165,101 @@ let marquee = gsap.timeline({ repeat: -1 }).fromTo(
       }
     });
   });
+</script>
+<script>
+// Exclusive FAQ. Runs after Webflow IX so its collapsed inline styles don't win.
+function bootFaq() {
+  if (window.gsap) gsap.killTweensOf(".faq_answer-wrap");
+  document.querySelectorAll(".faq_list").forEach(function (list) {
+    if (list.dataset.faqReady) return;
+    list.dataset.faqReady = "1";
+    var items = Array.prototype.map.call(
+      list.querySelectorAll(":scope > .faq_accordion"),
+      function (node) {
+        var fresh = node.cloneNode(true);
+        node.replaceWith(fresh);
+        return fresh;
+      }
+    );
+
+    function panelOf(item) {
+      return item.querySelector(".faq_answer-wrap");
+    }
+
+    function settle(item, open) {
+      var panel = panelOf(item);
+      if (!panel) return;
+      item.classList.toggle("is-open", open);
+      item.setAttribute("aria-expanded", open ? "true" : "false");
+      panel.style.overflow = "hidden";
+      panel.style.visibility = open ? "visible" : "hidden";
+      panel.style.opacity = open ? "1" : "0";
+      if (!open) {
+        panel.style.height = "0px";
+        return;
+      }
+      panel.style.height = "auto";
+      var target = panel.scrollHeight;
+      panel.style.height = target + "px";
+    }
+
+    function animate(item, open) {
+      var panel = panelOf(item);
+      if (!panel) return;
+      item.classList.toggle("is-open", open);
+      item.setAttribute("aria-expanded", open ? "true" : "false");
+      panel.style.overflow = "hidden";
+      panel.style.visibility = "visible";
+      if (open) {
+        panel.style.height = "auto";
+        var target = panel.scrollHeight;
+        panel.style.height = "0px";
+        panel.offsetHeight;
+        panel.style.opacity = "1";
+        panel.style.height = target + "px";
+        panel.addEventListener("transitionend", function done(event) {
+          if (event.propertyName !== "height" || !item.classList.contains("is-open")) return;
+          panel.style.height = "auto";
+          panel.removeEventListener("transitionend", done);
+        });
+      } else {
+        panel.style.height = panel.offsetHeight + "px";
+        panel.offsetHeight;
+        panel.style.opacity = "0";
+        panel.style.height = "0px";
+        panel.addEventListener("transitionend", function done(event) {
+          if (event.propertyName !== "height" || item.classList.contains("is-open")) return;
+          panel.style.visibility = "hidden";
+          panel.removeEventListener("transitionend", done);
+        });
+      }
+    }
+
+    items.forEach(function (item, index) {
+      item.setAttribute("role", "button");
+      item.setAttribute("tabindex", "0");
+      settle(item, index === 0);
+      item.addEventListener("click", function () {
+        if (item.classList.contains("is-open")) return;
+        items.forEach(function (other) {
+          if (other !== item && other.classList.contains("is-open")) animate(other, false);
+        });
+        animate(item, true);
+      });
+      item.addEventListener("keydown", function (event) {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        item.click();
+      });
+    });
+
+    requestAnimationFrame(function () {
+      list.classList.add("is-ready");
+    });
+  });
+}
+if (document.readyState === "complete") bootFaq();
+else window.addEventListener("load", bootFaq);
 </script>
 </body>
 </html>
