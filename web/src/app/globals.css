@@ -57,3 +57,73 @@ body {
     transition: none;
   }
 }
+
+/* Glass sits behind the calendar content. No mask/backdrop on the same node as
+   the sliding track — that pair is what drew the mid-slide edge seams. */
+.section_features .features_calendar-shell {
+  z-index: 3;
+  position: relative;
+  width: 70%;
+  border-radius: var(--fixed--0-875rem);
+  overflow: clip;
+}
+
+.section_features .features_calendar-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-color: #000000a6;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.section_features .features_calendar {
+  z-index: 1;
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.section_features .features_meetings {
+  overflow: hidden;
+}
+
+.section_features .features_meetings-track {
+  display: flex;
+  width: 100%;
+  will-change: transform;
+}
+
+.section_features .features_meetings-track .features_meeting-in {
+  position: relative !important;
+  left: auto !important;
+  flex: 0 0 100%;
+  width: 100%;
+}
+
+@media screen and (max-width: 991px) {
+  .section_features .features_calendar-shell {
+    width: 80%;
+  }
+}
+
+/* Keep the results stack in one composition while our loop owns the motion. */
+.section_features .features_results-cards {
+  position: relative;
+  overflow: visible;
+}
+
+.section_features .features_results-card {
+  max-width: 100%;
+  transform-origin: center center;
+  justify-content: flex-start;
+}
+
+.section_features .result-word {
+  display: inline-block;
+}

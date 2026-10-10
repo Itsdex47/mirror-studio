@@ -768,7 +768,9 @@
               <div class="spacer-xxlarge"></div>
               <div class="features_grid">
                 <div class="features_sync"><img src="images/cosmos_1554507817.jpeg" loading="lazy" sizes="100vw" srcset="images/220a2e7fa32f7cd40ebc129def946c0a_cosmos_1554507817-p-500.jpeg 500w, images/cosmos_1554507817.jpeg 736w" alt="Dark ocean waves under cloudy sky with black birds flying above the water." class="features_sync-img">
-                  <div class="features_calendar">
+                  <div class="features_calendar-shell">
+                    <div class="features_calendar-glass" aria-hidden="true"></div>
+                    <div class="features_calendar">
                     <div class="features_calendar-dates-wrap"><img src="images/calendar.svg" loading="eager" alt="calendar" class="features_calendar-dates">
                       <div class="features_person-wrap _1"><img src="images/ae5_0.avif" loading="eager" alt="Close-up of a woman with curly hair smiling showing her teeth and light freckles on her face." sizes="(max-width: 156px) 100vw, 156px" srcset="images/ae5_0-p-500.avif 500w, images/ae5_0-p-800.avif 800w, images/ae5_0-p-1080.avif 1080w, images/ae5_0.avif 1904w" class="features_person">
                         <div class="features_touch _1"></div>
@@ -833,6 +835,7 @@
                         </div>
                       </div>
                     </div>
+                  </div>
                   </div>
                   <div class="features_sync-texts">
                     <h4 class="features_heading">Senior working sessions</h4>
@@ -2260,6 +2263,243 @@ function bootFaq() {
 }
 if (document.readyState === "complete") bootFaq();
 else window.addEventListener("load", bootFaq);
+</script>
+<script>
+// Webflow's results timeline fades two cards out then hard-resets, so the stack
+// empties before LAB reappears. Own the loop so three cards stay in the door.
+function bootResultsCards() {
+  if (!window.gsap) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var root = document.querySelector(".features_results-cards");
+  if (!root || root.dataset.resultsReady) return;
+
+  var cards = [
+    root.querySelector(".features_results-card._1"),
+    root.querySelector(".features_results-card._2"),
+    root.querySelector(".features_results-card._3"),
+  ].filter(Boolean);
+  if (cards.length !== 3) return;
+
+  var slots = [
+    { y: 0, scale: 1, z: 5 },
+    { y: "1.25rem", scale: 0.95, z: 4 },
+    { y: "2.5rem", scale: 0.9, z: 3 },
+  ];
+  var order = [0, 1, 2];
+  var attempts = 0;
+
+  function copyNodes(card) {
+    return card.querySelectorAll(".text-style-label-2, .features_data-text, .features_check-icon");
+  }
+
+  function wordsOf(el) {
+    if (el.classList.contains("features_check-icon")) return [el];
+    if (!el.dataset.split) {
+      var text = el.textContent.replace(/\s+/g, " ").trim();
+      el.textContent = "";
+      text.split(" ").forEach(function (word, i, all) {
+        var span = document.createElement("span");
+        span.className = "result-word";
+        span.textContent = word;
+        el.appendChild(span);
+        if (i < all.length - 1) el.appendChild(document.createTextNode(" "));
+      });
+      el.dataset.split = "1";
+    }
+    return Array.prototype.slice.call(el.querySelectorAll(".result-word"));
+  }
+
+  function pieces(card) {
+    var out = [];
+    copyNodes(card).forEach(function (el) {
+      out = out.concat(wordsOf(el));
+    });
+    return out;
+  }
+
+  function showCopy(card, on) {
+    gsap.set(pieces(card), { opacity: on ? 1 : 0, y: on ? 0 : 10 });
+  }
+
+  function killIx() {
+    var targets = cards.concat(Array.prototype.slice.call(copyNodes(root)));
+    var tweens = gsap.getTweensOf(targets);
+    var parents = [];
+    tweens.forEach(function (tween) {
+      var node = tween.parent;
+      if (node && node !== gsap.globalTimeline && node.duration() > 4 && parents.indexOf(node) === -1) {
+        parents.push(node);
+      }
+    });
+    parents.forEach(function (timeline) {
+      timeline.kill();
+    });
+    gsap.killTweensOf(targets);
+    return tweens.length;
+  }
+
+  function layout() {
+    var width = 0;
+    var height = 0;
+    cards.forEach(function (card) {
+      card.style.position = "relative";
+      card.style.width = "max-content";
+      card.style.left = "auto";
+      width = Math.max(width, card.offsetWidth);
+      height = Math.max(height, card.offsetHeight);
+    });
+    root.style.position = "relative";
+    root.style.width = width + "px";
+    root.style.maxWidth = "100%";
+    root.style.height = height + 40 + "px";
+    root.style.marginLeft = "auto";
+    root.style.marginRight = "auto";
+    cards.forEach(function (card, i) {
+      card.style.position = "absolute";
+      card.style.top = "0";
+      card.style.left = "50%";
+      card.style.width = width + "px";
+      card.style.margin = "0";
+      gsap.set(card, {
+        xPercent: -50,
+        x: 0,
+        y: slots[i].y,
+        scale: slots[i].scale,
+        opacity: 1,
+        zIndex: slots[i].z,
+        force3D: true,
+      });
+    });
+    showCopy(cards[0], true);
+    showCopy(cards[1], false);
+    showCopy(cards[2], false);
+  }
+
+  function cycle() {
+    var front = cards[order[0]];
+    var mid = cards[order[1]];
+    var back = cards[order[2]];
+    var incoming = pieces(mid);
+    gsap.set(incoming, { opacity: 0, y: 10 });
+    var tl = gsap.timeline({
+      onComplete: function () {
+        showCopy(front, false);
+        gsap.set(front, { y: slots[2].y, scale: slots[2].scale, opacity: 1, zIndex: slots[2].z });
+        order.push(order.shift());
+        gsap.delayedCall(1.7, cycle);
+      },
+    });
+    tl.to(front, { y: "-0.5rem", scale: 1.04, opacity: 0, zIndex: 6, duration: 0.9, ease: "power2.inOut" }, 0);
+    tl.to(mid, { y: slots[0].y, scale: slots[0].scale, zIndex: slots[0].z, duration: 0.9, ease: "power2.inOut" }, 0);
+    tl.to(back, { y: slots[1].y, scale: slots[1].scale, zIndex: slots[1].z, duration: 0.9, ease: "power2.inOut" }, 0);
+    tl.to(incoming, { opacity: 1, y: 0, duration: 0.45, stagger: 0.045, ease: "power2.out" }, 0.22);
+  }
+
+  function takeOver() {
+    if (!killIx() && attempts < 120) {
+      attempts += 1;
+      requestAnimationFrame(takeOver);
+      return;
+    }
+    if (root.dataset.resultsReady) return;
+    root.dataset.resultsReady = "1";
+    killIx();
+    copyNodes(root).forEach(function (el) {
+      if (el.classList.contains("features_check-icon")) return;
+      el.textContent = el.textContent.replace(/\s+/g, " ").trim();
+      gsap.set(el, { clearProps: "all" });
+    });
+    layout();
+    gsap.delayedCall(1.7, cycle);
+  }
+
+  takeOver();
+}
+if (document.readyState === "complete") bootResultsCards();
+else window.addEventListener("load", bootResultsCards);
+</script>
+<script>
+// IX3 slides three absolute panels that overlap mid-tween. Those GPU layers
+// punch a vertical seam through the frost. One track = one transform = clean.
+function bootMeetingsTrack() {
+  if (!window.gsap) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var meetings = document.querySelector(".features_meetings");
+  if (!meetings || meetings.dataset.meetingsReady) return;
+
+  var slides = [
+    meetings.querySelector(".features_meeting-in._1"),
+    meetings.querySelector(".features_meeting-in._2"),
+    meetings.querySelector(".features_meeting-in._3"),
+  ].filter(Boolean);
+  if (slides.length !== 3) return;
+
+  var attempts = 0;
+  function takeOver() {
+    var tweens = gsap.getTweensOf(slides);
+    if (!tweens.length && attempts < 120) {
+      attempts += 1;
+      requestAnimationFrame(takeOver);
+      return;
+    }
+    if (meetings.dataset.meetingsReady) return;
+    meetings.dataset.meetingsReady = "1";
+
+    var parents = [];
+    tweens.forEach(function (tween) {
+      if (tween.parent && parents.indexOf(tween.parent) === -1) parents.push(tween.parent);
+    });
+    parents.forEach(function (timeline) {
+      // Keep touch/avatar actions on the same IX timeline; only strip meeting x tweens.
+      timeline.getChildren(true, true, false).forEach(function (child) {
+        var targets = child.targets ? child.targets() : [];
+        var hitsMeeting = targets.some(function (el) {
+          return el && el.classList && el.classList.contains("features_meeting-in");
+        });
+        if (hitsMeeting) child.kill();
+      });
+    });
+    gsap.killTweensOf(slides);
+
+    var track = document.createElement("div");
+    track.className = "features_meetings-track";
+    slides.forEach(function (slide) {
+      slide.style.position = "relative";
+      slide.style.left = "auto";
+      slide.style.top = "auto";
+      slide.style.transform = "none";
+      track.appendChild(slide);
+    });
+    var loop = slides[0].cloneNode(true);
+    loop.setAttribute("aria-hidden", "true");
+    track.appendChild(loop);
+    meetings.appendChild(track);
+
+    function step() {
+      return meetings.clientWidth || slides[0].getBoundingClientRect().width;
+    }
+    gsap.set(track, { x: 0, force3D: true });
+    var tl = gsap.timeline({ repeat: -1 });
+    for (var i = 1; i <= 3; i++) {
+      tl.to({}, { duration: 1.7 });
+      tl.to(track, {
+        x: (function (n) {
+          return function () {
+            return -step() * n;
+          };
+        })(i),
+        duration: 0.9,
+        ease: "power2.inOut",
+      });
+    }
+    // Clone of the first card is on screen here, so the reset is invisible.
+    tl.set(track, { x: 0 });
+  }
+
+  takeOver();
+}
+if (document.readyState === "complete") bootMeetingsTrack();
+else window.addEventListener("load", bootMeetingsTrack);
 </script>
 </body>
 </html>
