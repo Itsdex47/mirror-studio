@@ -1,6 +1,8 @@
 import {defineQuery} from 'next-sanity'
 
 const imageFields = `
+  crop,
+  hotspot,
   asset->{
     _id,
     url,

@@ -1,4 +1,6 @@
 export type SanityImage = {
+  crop?: {top: number; bottom: number; left: number; right: number}
+  hotspot?: {x: number; y: number; height: number; width: number}
   asset?: {
     _id?: string
     url?: string

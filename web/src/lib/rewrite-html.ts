@@ -1,7 +1,7 @@
 import {load, type CheerioAPI, type Cheerio} from 'cheerio'
 import type {AnyNode, Element} from 'domhandler'
 import {toHTML} from '@portabletext/to-html'
-import {readFileSync} from 'fs'
+import {existsSync, readdirSync, readFileSync} from 'fs'
 import path from 'path'
 import {imageUrl} from '@/sanity/image'
 import type {LegalPage, Post, Project, Service, SiteLists} from './types'
@@ -77,6 +77,54 @@ function prefixLocalAssets(value: string) {
   )
 }
 
+// Webflow export hyphenates the original asset title. The file on disk keeps the spaces.
+let imageNameIndex: Set<string> | null = null
+function imageNames() {
+  if (!imageNameIndex) {
+    const dir = path.join(process.cwd(), 'public/images')
+    imageNameIndex = new Set(existsSync(dir) ? readdirSync(dir) : [])
+  }
+  return imageNameIndex
+}
+
+function resolveImageFile(file: string) {
+  let decoded = file
+  try {
+    decoded = decodeURIComponent(file)
+  } catch {
+    decoded = file
+  }
+  const names = imageNames()
+  if (names.has(decoded)) return decoded
+  const spaced = decoded.replace(
+    /(_1)([^/]+)\.([a-z0-9]+)$/i,
+    (_, marker, title, ext) => `${marker}${title.replace(/-/g, ' ')}.${ext}`,
+  )
+  if (spaced !== decoded && names.has(spaced)) return spaced
+  const prefix = decoded.split('_1')[0]
+  const ext = decoded.match(/\.([a-z0-9]+)$/i)?.[1]
+  if (!prefix || !ext || !decoded.includes('_1')) return decoded
+  const widthOf = (name: string) => Number(name.match(/-p-(\d+)/)?.[1] || 0)
+  const variants = [...names]
+    .filter((name) => name.startsWith(`${prefix}_1`) && name.toLowerCase().endsWith(`.${ext.toLowerCase()}`))
+    .sort((a, b) => widthOf(b) - widthOf(a))
+  return variants[0] || decoded
+}
+
+function resolveLocalImageUrls(value: string) {
+  return value.replace(/(^|[\s,"'(,])\/images\/([^)\s"',]+)/g, (match, lead, file) => {
+    const resolved = resolveImageFile(file)
+    let decoded = file
+    try {
+      decoded = decodeURIComponent(file)
+    } catch {
+      decoded = file
+    }
+    if (resolved === file || resolved === decoded) return match
+    return `${lead}/images/${encodeURI(resolved)}`
+  })
+}
+
 function rewriteAssetAndLinks($: CheerioAPI) {
   $('[href], [src], [poster], [srcset], [data-src], [data-poster-url], [data-video-urls]').each(
     (_, el) => {
@@ -91,15 +139,16 @@ function rewriteAssetAndLinks($: CheerioAPI) {
         'data-video-urls',
       ] as const) {
         const value = $el.attr(attr)
-        if (!value || value.startsWith('/') || value.startsWith('http') || value.startsWith('data:') || value.startsWith('mailto:') || value.startsWith('#')) {
+        if (!value || value.startsWith('http') || value.startsWith('data:') || value.startsWith('mailto:') || value.startsWith('#')) {
           continue
         }
         if (attr === 'href' && LINK_MAP[value]) {
           $el.attr(attr, LINK_MAP[value])
           continue
         }
-        const prefixed = prefixLocalAssets(value)
-        if (prefixed !== value) $el.attr(attr, prefixed)
+        const prefixed = value.startsWith('/') ? value : prefixLocalAssets(value)
+        const resolved = resolveLocalImageUrls(prefixed)
+        if (resolved !== value) $el.attr(attr, resolved)
       }
     },
   )
@@ -107,7 +156,7 @@ function rewriteAssetAndLinks($: CheerioAPI) {
   $('[style*="videos/"], [style*="images/"], [style*="documents/"]').each((_, el) => {
     const style = $(el).attr('style')
     if (!style) return
-    $(el).attr('style', prefixLocalAssets(style))
+    $(el).attr('style', resolveLocalImageUrls(prefixLocalAssets(style)))
   })
 }
 
