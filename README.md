@@ -11,8 +11,14 @@ Next.js frontend + standalone Sanity Studio, migrated from a Webflow export.
 
 ## Setup
 
-1. Create a Sanity project and copy IDs into `.env` / `web/.env.local` / `studio/.env` (see `.env.example`).
-2. Create an API token with write access for import, and a read token for the site.
+1. Create a Sanity project and an API token with write access (import) and a read token (site).
+2. Create these env files (never commit them; they are git-ignored):
+
+   | File | Variables |
+   |---|---|
+   | `.env` (import script) | `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET=production`, `SANITY_API_WRITE_TOKEN` |
+   | `web/.env.local` | `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET=production`, `NEXT_PUBLIC_SANITY_API_VERSION=2025-10-07`, `NEXT_PUBLIC_SANITY_STUDIO_URL=https://mirror-studio.sanity.studio`, `SANITY_API_READ_TOKEN` |
+   | `studio/.env` | `SANITY_STUDIO_PROJECT_ID`, `SANITY_STUDIO_DATASET=production` |
 3. Install deps:
 
 ```bash

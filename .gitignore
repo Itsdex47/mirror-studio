@@ -21,7 +21,6 @@ studio/.sanity/
 # env
 .env
 .env.*
-!.env.example
 web/.env*.local
 studio/.env
 
@@ -30,16 +29,15 @@ npm-debug.log*
 .DS_Store
 *.pem
 
-# Webflow archive zip (over GitHub 100MB limit); its unzipped copy is tracked in _export/
+# original Webflow export (archived in git history at f18cd44)
 mirrorstudio.webflow.zip
-_export/**/.DS_Store
+_export/
 
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-# unused full-size Webflow originals (site uses *_mp4 / *_webm)
-web/public/videos/showreel-v1.mp4
-web/public/videos/Dragonfly-Close-Up.mp4
-web/public/videos/Glass-Cube-Reflection.mp4
-web/public/videos/1.mp4
-web/public/videos/3.mp4
+
+# local agent tooling
+.claude/
+.agents/
+skills-lock.json
