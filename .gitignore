@@ -30,9 +30,9 @@ npm-debug.log*
 .DS_Store
 *.pem
 
-# large Webflow archive (over GitHub 100MB limit)
+# Webflow archive zip (over GitHub 100MB limit); its unzipped copy is tracked in _export/
 mirrorstudio.webflow.zip
-_export/
+_export/**/.DS_Store
 
 # typescript
 *.tsbuildinfo
