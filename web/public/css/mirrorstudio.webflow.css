@@ -3707,6 +3707,7 @@ blockquote {
 }
 
 .marquee_heading {
+  font-family: var(--_typography---font-family--secondary);
   font-size: var(--fixed--3-5rem);
   line-height: 1.2;
   font-weight: var(--_typography---font-weight--medium);
